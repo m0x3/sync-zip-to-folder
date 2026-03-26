@@ -1,5 +1,7 @@
 <?php
 function syncZipToFolder($zipPath, $extractPath, array $protected = []) {
+    $extractPath = rtrim($extractPath, '/\\');
+
     $zip = new ZipArchive;
 
     if ($zip->open($zipPath) === TRUE) {
@@ -32,7 +34,7 @@ function syncZipToFolder($zipPath, $extractPath, array $protected = []) {
             foreach ($protected as $p) {
                 if (
                     $relativePath === $p ||
-                    str_starts_with($relativePath, $p . '/')
+                    strpos($relativePath, $p . '/') === 0
                 ) {
                     $isProtected = true;
                     break;
@@ -46,7 +48,9 @@ function syncZipToFolder($zipPath, $extractPath, array $protected = []) {
             // Если файла нет в архиве — удаляем
             if (!in_array($relativePath, $zipFiles)) {
                 if ($file->isDir()) {
-                    @rmdir($fullPath);
+                    if (!(new FilesystemIterator($fullPath))->valid()) {
+                        rmdir($fullPath);
+                    }
                 } else {
                     @unlink($fullPath);
                 }
